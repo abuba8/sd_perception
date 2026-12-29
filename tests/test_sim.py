@@ -213,6 +213,28 @@ def test_missing_browser_times_out_and_frees_the_port():
     assert not [t for t in threading.enumerate() if t.name == "sim-server" and t.is_alive()]
 
 
+def test_bridge_can_start_before_any_page_and_wait_for_one():
+    with SimBridge(port=0, launch_browser=False, wait=False, timeout_s=5) as bridge:
+        assert not bridge.wait_for_page(timeout_s=0.1)
+        game = FakeGame(int(bridge.url.rsplit(":", 1)[1].strip("/")))
+        assert bridge.wait_for_page(timeout_s=5)
+        assert bridge.reset("empty").frame_bgr.shape == (480, 640, 3)
+        game.socket.close()
+
+
+@pytest.mark.parametrize("lockstep", [True, False])
+def test_reloading_the_page_needs_a_new_reset(fake_link, lockstep):
+    bridge, old = fake_link(lockstep=lockstep)
+    bridge.reset("empty")
+    new = FakeGame(int(bridge.url.rsplit(":", 1)[1].strip("/")))   # a second tab, or a reload
+    with pytest.raises(SimError, match="reloaded"):
+        bridge.step(ControlCommand())
+    bridge.reset("empty")
+    new.socket.send(new.observation(None))
+    bridge.step(ControlCommand())
+    assert [m["type"] for m in old.received] == ["reset"]
+
+
 # -- seeds ----------------------------------------------------------------------
 
 _LAYOUTS = """

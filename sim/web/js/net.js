@@ -6,6 +6,9 @@
 //                 the JSON part, the JSON, then the picture. One message, so a
 //                 frame can never be paired with the telemetry of another.
 
+/** Stands in for the link where there is no server, e.g. on a static web host. */
+export const NO_LINK = { send() {}, busy: false };
+
 export function connect(handlers) {
   const socket = new WebSocket(`ws://${location.host}/ws`);
   socket.binaryType = "arraybuffer";

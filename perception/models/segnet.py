@@ -31,11 +31,11 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from perception.seg_image import STRIDE  # noqa: F401 - part of this network's contract
 from perception.types import SEG_CLASS_NAMES
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-STRIDE = 32            # input height and width must be multiples of this
 
 
 def conv_bn_relu(in_ch: int, out_ch: int, kernel: int = 3) -> nn.Sequential:

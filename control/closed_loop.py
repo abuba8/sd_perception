@@ -88,12 +88,14 @@ def drive_episode(sim: Sim, perceive: Perceive, controller: DrivingController,
             ego = EgoState(ego.speed_mps, ego.timestamp_s + elapsed)
         command = controller.step(scene, ego)
         yield Step(observation, scene, command, elapsed)
-        episode = observation.episode
+        episode, manual = observation.episode, observation.manual
         observation = sim.step(command)
         if observation.episode != episode:       # someone pressed R in the game
             controller.reset()
             perceive.reset()                     # its tracks belong to the old road
             scene = None
+        elif manual and not observation.manual:
+            controller.take_over()
         count += 1
     if scene is not None:
         # The last frame needs no driving, but it tells how the episode ended.

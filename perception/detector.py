@@ -92,6 +92,12 @@ def resolve_weights(weights: str | Path) -> Path:
     return path
 
 
+def far_window(frame_bgr: np.ndarray) -> tuple[int, int, int, int]:
+    """``FAR_WINDOW`` in pixels: x0, y0, x1, y1."""
+    height, width = frame_bgr.shape[:2]
+    return tuple(int(f * side) for f, side in zip(FAR_WINDOW, (width, height, width, height)))
+
+
 def merge_lights(near: list[Detection], far: list[Detection]) -> list[Detection]:
     """Add lights from the zoomed pass that the full-frame pass did not find.
 
@@ -142,9 +148,7 @@ class RoadUserDetector:
         if not self.zoom_lights or not self._light_ids:
             return found
 
-        height, width = frame_bgr.shape[:2]
-        x0, x1 = (int(f * width) for f in FAR_WINDOW[0::2])
-        y0, y1 = (int(f * height) for f in FAR_WINDOW[1::2])
+        x0, y0, x1, y1 = far_window(frame_bgr)
         far = []
         for d in self._run(frame_bgr[y0:y1, x0:x1], self._light_ids):
             left, top, right, bottom = d.bbox
@@ -153,21 +157,28 @@ class RoadUserDetector:
                 far.append(replace(d, bbox=(left + x0, top + y0, right + x0, bottom + y0)))
         return merge_lights(found, far)
 
-    def _run(self, image: np.ndarray, model_classes: list[int]) -> list[Detection]:
-        """One pass through the network; the image is resized to ``imgsz``."""
+    def _infer(self, image: np.ndarray,
+               model_classes: list[int]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """One pass through the network, which resizes the image to ``imgsz``.
+
+        Returns boxes (N, 4) in image pixels, scores (N,) and class ids (N,).
+        """
         # agnostic_nms: several model classes can map to one of ours (bus and
         # truck), and per-class NMS would then keep two boxes for one vehicle.
         result = self._model.predict(
             image, imgsz=self.imgsz, conf=min(self.conf, self.light_conf), iou=self.iou,
             classes=model_classes, agnostic_nms=True,
             device=self.device, verbose=False)[0]
+        return (result.boxes.xyxy.cpu().numpy(), result.boxes.conf.cpu().numpy(),
+                result.boxes.cls.cpu().numpy().astype(int))
 
+    def _run(self, image: np.ndarray, model_classes: list[int]) -> list[Detection]:
+        """Detections in one picture."""
+        boxes, scores, model_ids = self._infer(image, model_classes)
         height, width = image.shape[:2]
-        boxes = result.boxes.xyxy.cpu().numpy().round().astype(int)
+        boxes = boxes.round().astype(int)
         boxes[:, [0, 2]] = boxes[:, [0, 2]].clip(0, width)
         boxes[:, [1, 3]] = boxes[:, [1, 3]].clip(0, height)
-        scores = result.boxes.conf.cpu().numpy()
-        model_ids = result.boxes.cls.cpu().numpy().astype(int)
 
         detections = []
         for box, score, model_id in zip(boxes, scores, model_ids):
