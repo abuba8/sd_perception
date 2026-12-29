@@ -31,3 +31,13 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Data and training runs (weights/ is committed: small, final models only)
+datasets
+/data/
+runs/
+*.cache
+outputs/
+
+# Personal guides, kept local
+/guides/

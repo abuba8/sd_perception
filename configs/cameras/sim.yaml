@@ -1,0 +1,21 @@
+# Camera of the Three.js game (sim/). Single source of truth for its geometry.
+width: 640
+height: 480
+fx: 502.3        # 65 deg horizontal FOV: 320 / tan(32.5 deg)
+fy: 502.3
+cx: 320.0
+cy: 240.0
+height_m: 1.22
+pitch_deg: 0.0   # + = camera looks down
+bonnet_visible: false   # the camera sits ahead of the bonnet
+
+# Calibration of known object sizes (metres). Things on poles do not touch the
+# road, so their distance is fy * real height / height in pixels, and the real
+# height has to be known. These are the sizes the game's signs and signals are
+# built with; the traffic light includes its backboard, which the detector boxes.
+object_heights:
+  traffic_light: 1.4
+  sign_stop: 0.75
+  sign_yield: 0.75
+  sign_speed_limit: 0.75
+  sign_other: 0.75

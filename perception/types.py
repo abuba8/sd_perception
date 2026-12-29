@@ -1,16 +1,40 @@
-"""Structured data types for the perception system.
+"""Structured data types shared by every stage of the self-driving stack.
 
-These dataclasses are the contract between stages: the detector produces
-``Detection``s, the tracker produces ``Track``s, and a whole frame becomes a
-``ScenePerception``. Using dataclasses instead of loose dicts keeps everything
-readable and easy to test. Nothing here does any drawing.
+These dataclasses are the *contract* between stages. Perception modules fill
+in a ``ScenePerception``; the controller reads one and returns a
+``ControlCommand``. Nothing here draws, loads models, or talks to the game.
+
+Coordinate frames
+-----------------
+Image frame    pixels, origin top-left, x right, y down.
+Vehicle frame  metres, origin on the ground directly below the camera,
+               ``x`` forward, ``y`` LEFT. Angles are counter-clockwise, so a
+               positive heading / curvature / steer always means "to the left".
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import numpy as np
+
 BBox = tuple[int, int, int, int]  # (x1, y1, x2, y2) in pixels
+
+# Canonical road-user class names produced by the detector.
+CLASS_CAR = "car"
+CLASS_TRUCK = "truck"            # trucks, buses, trams: anything big
+CLASS_PEDESTRIAN = "pedestrian"
+CLASS_CYCLIST = "cyclist"
+CLASS_TRAFFIC_LIGHT = "traffic_light"
+ROAD_USER_CLASSES = (CLASS_CAR, CLASS_TRUCK, CLASS_PEDESTRIAN, CLASS_CYCLIST)
+
+# Semantic segmentation class ids (comma10k order).
+SEG_ROAD = 0
+SEG_LANE = 1
+SEG_UNDRIVABLE = 2
+SEG_MOVABLE = 3
+SEG_EGO = 4
+SEG_CLASS_NAMES = ("road", "lane_marking", "undrivable", "movable", "ego_car")
 
 
 @dataclass(frozen=True)
@@ -42,6 +66,10 @@ class Track:
     hits: int = 1                 # times matched to a detection
     time_since_update: int = 0    # frames since last match
     center_history: list[tuple[float, float]] = field(default_factory=list)
+    # Filled by geometry (ground-plane projection of the box's bottom edge).
+    distance_m: float | None = None        # forward distance, vehicle frame x
+    lateral_m: float | None = None         # vehicle frame y, + = left
+    rel_speed_mps: float | None = None     # d(distance)/dt; negative = closing
 
     @property
     def bbox(self) -> BBox:
@@ -54,98 +82,160 @@ class Track:
 
 @dataclass
 class Lane:
-    """A single detected lane boundary as a polyline in image pixels."""
+    """A single detected lane boundary."""
 
-    points: list[tuple[int, int]]          # ordered (x, y), bottom -> top
+    points: list[tuple[int, int]]          # image pixels, ordered bottom -> top
     side: str = "unknown"                  # "left", "right", or "unknown"
     confidence: float = 0.0
+    # y = c0 + c1*x + c2*x^2 in the vehicle frame (metres), if projected.
+    coeffs: tuple[float, float, float] | None = None
+
+
+@dataclass
+class EgoLane:
+    """The lane we are driving in, in metres. This is what steering consumes.
+
+    Centreline: y(x) = c0 + c1*x + c2*x^2, vehicle frame (y left).
+    c0 = lateral offset of the lane centre from the car (+ = centre is left)
+    c1 ~ heading error, 2*c2 ~ curvature.
+    """
+
+    coeffs: tuple[float, float, float]
+    width_m: float
+    confidence: float                      # 0..1
+    x_min_m: float = 3.0                   # range over which the fit has support
+    x_max_m: float = 30.0
+    source: str = "lanes"                  # "lanes", "single_lane", "road", "memory"
+
+    def y_at(self, x: float) -> float:
+        c0, c1, c2 = self.coeffs
+        return c0 + c1 * x + c2 * x * x
+
+
+@dataclass
+class SegmentationResult:
+    """Output of the multi-task segmentation network at input-image size."""
+
+    class_map: np.ndarray                  # (H, W) uint8 of SEG_* ids
+    lane_prob: np.ndarray                  # (H, W) float32 in 0..1
+
+
+@dataclass(frozen=True)
+class TrafficSign:
+    """A detected and classified traffic sign."""
+
+    kind: str                              # "stop", "yield", "speed_limit", "other"
+    label: str                             # human-readable GTSRB class name
+    confidence: float                      # detector conf * classifier conf
+    bbox: BBox
+    speed_limit_kmh: int | None = None     # only when kind == "speed_limit"
+    distance_m: float | None = None
+    # Time of the frame in which this was really seen. Results are repeated on
+    # frames where the sign networks rest; the controller must count each
+    # sighting once, and add the distance driven since.
+    seen_at_s: float | None = None
+
+
+@dataclass(frozen=True)
+class TrafficLight:
+    """A detected traffic light and its state."""
+
+    state: str                             # "red", "yellow", "green", "unknown"
+    confidence: float
+    bbox: BBox
+    distance_m: float | None = None
+    seen_at_s: float | None = None         # as in TrafficSign
 
 
 @dataclass
 class DepthResult:
-    """Monocular depth output.
+    """Monocular depth: float32 map, larger = nearer. Relative, not metric."""
 
-    ``relative_depth`` is a float32 map, larger = nearer (MiDaS inverse-depth
-    convention). It is *relative*, not metric — no absolute distances.
-    """
-
-    relative_depth: "object"               # np.ndarray (H, W) float32
+    relative_depth: np.ndarray             # (H, W) float32
     height: int
     width: int
 
 
-@dataclass(frozen=True)
-class SignText:
-    """Text read from a detected traffic sign region."""
-
-    text: str
-    confidence: float
-    bbox: BBox
-
-
 @dataclass
 class FreeSpace:
-    """A drivable-corridor estimate: per-column nearest safe row.
+    """Per-column drivable corridor.
 
-    ``profile[x]`` is the y (row) below which the column is considered free
-    space in front of the ego vehicle. Higher y = closer to the car.
+    ``profile[x]`` is the highest row (smallest y) reachable from the bottom of
+    column x without leaving drivable pixels; ``image_height`` = nothing free.
     """
 
     profile: list[int]                     # length == image_width
-    coverage: float                        # fraction of width with free space
+    coverage: float                        # fraction of columns with free space
+    distance_ahead_m: float | None = None  # free distance straight ahead
 
 
 @dataclass(frozen=True)
 class StageTimings:
     """Per-stage latency (ms) for one frame."""
 
-    preprocess_ms: float
-    inference_ms: float
-    postprocess_ms: float
+    detection_ms: float = 0.0
+    signs_ms: float = 0.0
+    segmentation_ms: float = 0.0
+    geometry_ms: float = 0.0
+    depth_ms: float = 0.0
 
     @property
     def total_ms(self) -> float:
-        return self.preprocess_ms + self.inference_ms + self.postprocess_ms
+        return (self.detection_ms + self.signs_ms + self.segmentation_ms
+                + self.geometry_ms + self.depth_ms)
 
     @property
     def fps(self) -> float:
-        total_s = self.total_ms / 1000.0
-        return 1.0 / total_s if total_s > 0 else 0.0
+        return 1000.0 / self.total_ms if self.total_ms > 0 else 0.0
 
 
 @dataclass
 class ScenePerception:
-    """Complete perception result for a single frame.
-
-    This is the object downstream code should consume. It is free of any
-    drawing/rendering concerns.
-    """
+    """Complete perception result for one frame: the controller's only view."""
 
     image_width: int
     image_height: int
     detections: list[Detection] = field(default_factory=list)
     tracks: list[Track] = field(default_factory=list)
     lanes: list[Lane] = field(default_factory=list)
-    depth: DepthResult | None = None
-    signs: list[SignText] = field(default_factory=list)
+    ego_lane: EgoLane | None = None
+    segmentation: SegmentationResult | None = None
+    signs: list[TrafficSign] = field(default_factory=list)
+    traffic_lights: list[TrafficLight] = field(default_factory=list)
     free_space: FreeSpace | None = None
+    depth: DepthResult | None = None
     timings: StageTimings | None = None
     device: str = "cpu"
     frame_index: int = 0
+    timestamp_s: float = 0.0
 
     @property
     def num_objects(self) -> int:
         return len(self.detections)
-
-    @property
-    def scene_confidence(self) -> float:
-        """Mean detection confidence; 0.0 when nothing is detected."""
-        if not self.detections:
-            return 0.0
-        return sum(d.confidence for d in self.detections) / len(self.detections)
 
     def counts_by_class(self) -> dict[str, int]:
         counts: dict[str, int] = {}
         for d in self.detections:
             counts[d.class_name] = counts.get(d.class_name, 0) + 1
         return counts
+
+
+@dataclass(frozen=True)
+class EgoState:
+    """What the car knows about itself (a speedometer, nothing more)."""
+
+    speed_mps: float
+    timestamp_s: float = 0.0
+
+
+@dataclass(frozen=True)
+class ControlCommand:
+    """Actuator command. steer: -1 (full right) .. +1 (full left)."""
+
+    steer: float = 0.0
+    throttle: float = 0.0                  # 0..1
+    brake: float = 0.0                     # 0..1
+    # Explanation for the HUD / logs; never used by the car.
+    mode: str = "cruise"                   # cruise|follow|stopping|stopped|emergency|lost
+    target_speed_mps: float = 0.0
+    reason: str = ""

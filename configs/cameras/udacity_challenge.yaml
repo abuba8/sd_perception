@@ -1,0 +1,11 @@
+# challenge_video.mp4: the camera of udacity.yaml, mounted at another angle.
+# In 51 frames the lane lines meet at row 440, column 674 (see udacity.yaml for
+# the method): pitch = atan((388.6 - 440) / 1150.6) = -2.6 deg.
+width: 1280
+height: 720
+fx: 1156.0
+fy: 1150.6
+cx: 674.0
+cy: 388.6
+height_m: 1.22
+pitch_deg: -2.6

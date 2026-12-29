@@ -1,0 +1,161 @@
+{
+  "lanes_synthetic": {
+    "solid + dashed line": {
+      "5-15 m": {
+        "mean_m": 0.004,
+        "p95_m": 0.008,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.012,
+        "p95_m": 0.028,
+        "n": 200
+      },
+      "missing": 0
+    },
+    "both dashed": {
+      "5-15 m": {
+        "mean_m": 0.016,
+        "p95_m": 0.091,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.017,
+        "p95_m": 0.072,
+        "n": 200
+      },
+      "missing": 0
+    },
+    "tight bends, R > 25 m": {
+      "5-15 m": {
+        "mean_m": 0.015,
+        "p95_m": 0.042,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.054,
+        "p95_m": 0.189,
+        "n": 198
+      },
+      "missing": 0
+    },
+    "heavy noise": {
+      "5-15 m": {
+        "mean_m": 0.008,
+        "p95_m": 0.019,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.016,
+        "p95_m": 0.041,
+        "n": 200
+      },
+      "missing": 0
+    },
+    "only the solid line": {
+      "5-15 m": {
+        "mean_m": 0.003,
+        "p95_m": 0.008,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.011,
+        "p95_m": 0.025,
+        "n": 200
+      },
+      "missing": 0
+    },
+    "only the dashed line": {
+      "5-15 m": {
+        "mean_m": 0.032,
+        "p95_m": 0.163,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.028,
+        "p95_m": 0.104,
+        "n": 198
+      },
+      "missing": 0
+    },
+    "stop line across": {
+      "5-15 m": {
+        "mean_m": 0.004,
+        "p95_m": 0.009,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.012,
+        "p95_m": 0.027,
+        "n": 200
+      },
+      "missing": 0
+    },
+    "zebra crossing": {
+      "5-15 m": {
+        "mean_m": 0.005,
+        "p95_m": 0.01,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.011,
+        "p95_m": 0.026,
+        "n": 200
+      },
+      "missing": 0
+    },
+    "no paint, road edges": {
+      "5-15 m": {
+        "mean_m": 0.278,
+        "p95_m": 0.321,
+        "n": 200
+      },
+      "15-25 m": {
+        "mean_m": 0.379,
+        "p95_m": 0.482,
+        "n": 172
+      },
+      "missing": 0
+    }
+  },
+  "lanes_comma10k": {
+    "photos": 200,
+    "outcome": {
+      "same lane": 153,
+      "label has no clear lane": 44,
+      "different lane (> 1 m apart)": 3
+    },
+    "5-15 m": {
+      "mean_m": 0.027,
+      "p95_m": 0.077,
+      "n": 147
+    },
+    "15-25 m": {
+      "mean_m": 0.027,
+      "p95_m": 0.072,
+      "n": 132
+    }
+  },
+  "lanes_pitch": {
+    "drive 0": {
+      "true_deg": 1.93,
+      "found_deg": 1.97
+    },
+    "drive 1": {
+      "true_deg": 3.51,
+      "found_deg": 3.59
+    },
+    "drive 2": {
+      "true_deg": 1.84,
+      "found_deg": 1.21
+    },
+    "drive 3": {
+      "true_deg": 1.35,
+      "found_deg": 1.36
+    },
+    "drive 4": {
+      "true_deg": 0.72,
+      "found_deg": 0.76
+    }
+  }
+}

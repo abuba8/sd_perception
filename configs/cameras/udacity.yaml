@@ -1,0 +1,23 @@
+# Udacity CarND "Advanced Lane Lines" project_video.mp4 (1280x720).
+#
+# fx, fy : cv2.calibrateCamera on the 17 usable chessboard photos in the same
+#          repository (camera_cal/), reprojection error 1.0 px. That run gave
+#          cx = 672, cy = 388.6. Lens distortion (k1 = -0.25) is ignored: it
+#          moves the lane lines at the bottom corners by about 12 px, or 0.1 m.
+# pitch  : left and right lane lines fitted in 182 frames meet at row 420.5
+#          (inter-quartile range 418-422). atan((cy - 420.5) / fy) = -1.6 deg,
+#          i.e. the camera looks slightly UP.
+# cx     : the same vanishing points have median column 645, not 672, because
+#          the camera is also turned 1.3 deg. For a few degrees, a yaw is the
+#          same as shifting cx, so cx is set to the vanishing column.
+# height : on a flat road the two lines spread apart by W/h pixels per row,
+#          W = lane width. Measured 3.05 px/row; with the 3.7 m US freeway
+#          lane, h = 3.7 / 3.05 = 1.22 m.
+width: 1280
+height: 720
+fx: 1156.0
+fy: 1150.6
+cx: 645.0
+cy: 388.6
+height_m: 1.22
+pitch_deg: -1.6

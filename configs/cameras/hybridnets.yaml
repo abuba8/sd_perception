@@ -1,0 +1,12 @@
+# HybridNets demo clip (datvuthanh/HybridNets, demo/video/1.mp4), a motorway.
+# The camera is unknown. fx assumes a 70 deg lens (typical for dashcams), so
+# FORWARD distances may be off by 20 % or more; sideways ones depend only on the
+# mounting height, set so that the lane comes out about 3.7 m wide.
+# Pitch is refined online by auto_pitch.
+width: 1920
+height: 1080
+fx: 1370.0
+fy: 1370.0
+height_m: 1.55
+pitch_deg: 1.2
+bonnet_visible: false

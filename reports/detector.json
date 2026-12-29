@@ -1,0 +1,611 @@
+{
+  "lights_dev": {
+    "zoom=False light_conf=0.35": {
+      "precision": 0.96,
+      "recall_0_10px": [
+        0,
+        7
+      ],
+      "recall_10_20px": [
+        15,
+        34
+      ],
+      "recall_20_999px": [
+        9,
+        15
+      ]
+    },
+    "zoom=False light_conf=0.25": {
+      "precision": 0.879,
+      "recall_0_10px": [
+        0,
+        7
+      ],
+      "recall_10_20px": [
+        19,
+        34
+      ],
+      "recall_20_999px": [
+        10,
+        15
+      ]
+    },
+    "zoom=False light_conf=0.15": {
+      "precision": 0.809,
+      "recall_0_10px": [
+        0,
+        7
+      ],
+      "recall_10_20px": [
+        28,
+        34
+      ],
+      "recall_20_999px": [
+        12,
+        15
+      ]
+    },
+    "zoom=True light_conf=0.35": {
+      "precision": 0.969,
+      "recall_0_10px": [
+        3,
+        7
+      ],
+      "recall_10_20px": [
+        20,
+        34
+      ],
+      "recall_20_999px": [
+        9,
+        15
+      ]
+    },
+    "zoom=True light_conf=0.25": {
+      "precision": 0.8,
+      "recall_0_10px": [
+        3,
+        7
+      ],
+      "recall_10_20px": [
+        24,
+        34
+      ],
+      "recall_20_999px": [
+        10,
+        15
+      ]
+    },
+    "zoom=True light_conf=0.15": {
+      "precision": 0.727,
+      "recall_0_10px": [
+        2,
+        7
+      ],
+      "recall_10_20px": [
+        28,
+        34
+      ],
+      "recall_20_999px": [
+        12,
+        15
+      ]
+    }
+  },
+  "lights_test": {
+    "zoom=False light_conf=0.35": {
+      "precision": 0.972,
+      "recall_0_10px": [
+        6,
+        12
+      ],
+      "recall_10_20px": [
+        33,
+        61
+      ],
+      "recall_20_999px": [
+        33,
+        42
+      ]
+    },
+    "zoom=False light_conf=0.25": {
+      "precision": 0.963,
+      "recall_0_10px": [
+        8,
+        12
+      ],
+      "recall_10_20px": [
+        40,
+        61
+      ],
+      "recall_20_999px": [
+        34,
+        42
+      ]
+    },
+    "zoom=False light_conf=0.15": {
+      "precision": 0.903,
+      "recall_0_10px": [
+        8,
+        12
+      ],
+      "recall_10_20px": [
+        46,
+        61
+      ],
+      "recall_20_999px": [
+        35,
+        42
+      ]
+    },
+    "zoom=True light_conf=0.35": {
+      "precision": 0.976,
+      "recall_0_10px": [
+        7,
+        12
+      ],
+      "recall_10_20px": [
+        45,
+        61
+      ],
+      "recall_20_999px": [
+        33,
+        42
+      ]
+    },
+    "zoom=True light_conf=0.25": {
+      "precision": 0.935,
+      "recall_0_10px": [
+        8,
+        12
+      ],
+      "recall_10_20px": [
+        49,
+        61
+      ],
+      "recall_20_999px": [
+        34,
+        42
+      ]
+    },
+    "zoom=True light_conf=0.15": {
+      "precision": 0.872,
+      "recall_0_10px": [
+        9,
+        12
+      ],
+      "recall_10_20px": [
+        55,
+        61
+      ],
+      "recall_20_999px": [
+        36,
+        42
+      ]
+    }
+  },
+  "voc_test@640": {
+    "stock": {
+      "car": {
+        "n": 552,
+        "ap50": 0.79,
+        "ap50_95": 0.613,
+        "precision": 0.826,
+        "recall": 0.775
+      },
+      "truck": {
+        "n": 228,
+        "ap50": 0.894,
+        "ap50_95": 0.743,
+        "precision": 0.698,
+        "recall": 0.904
+      },
+      "pedestrian": {
+        "n": 1868,
+        "ap50": 0.854,
+        "ap50_95": 0.597,
+        "precision": 0.841,
+        "recall": 0.824
+      },
+      "cyclist": {
+        "n": 170,
+        "ap50": 0.746,
+        "ap50_95": 0.526,
+        "precision": 0.604,
+        "recall": 0.924
+      },
+      "mean": {
+        "ap50": 0.821,
+        "ap50_95": 0.62,
+        "precision": 0.742,
+        "recall": 0.857,
+        "images": 1186
+      }
+    },
+    "fine_tuned": {
+      "car": {
+        "n": 552,
+        "ap50": 0.875,
+        "ap50_95": 0.676,
+        "precision": 0.814,
+        "recall": 0.846
+      },
+      "truck": {
+        "n": 228,
+        "ap50": 0.826,
+        "ap50_95": 0.655,
+        "precision": 0.855,
+        "recall": 0.75
+      },
+      "pedestrian": {
+        "n": 1868,
+        "ap50": 0.847,
+        "ap50_95": 0.549,
+        "precision": 0.856,
+        "recall": 0.764
+      },
+      "cyclist": {
+        "n": 170,
+        "ap50": 0.846,
+        "ap50_95": 0.656,
+        "precision": 0.745,
+        "recall": 0.894
+      },
+      "mean": {
+        "ap50": 0.849,
+        "ap50_95": 0.634,
+        "precision": 0.818,
+        "recall": 0.814,
+        "images": 1186
+      }
+    }
+  },
+  "comma_test@640": {
+    "stock": {
+      "car": {
+        "n": 622,
+        "ap50": 0.888,
+        "ap50_95": 0.609,
+        "precision": 0.964,
+        "recall": 0.727
+      },
+      "truck": {
+        "n": 17,
+        "ap50": 0.918,
+        "ap50_95": 0.841,
+        "precision": 0.586,
+        "recall": 1.0
+      },
+      "pedestrian": {
+        "n": 6,
+        "ap50": 0.367,
+        "ap50_95": 0.213,
+        "precision": 0.5,
+        "recall": 0.333
+      },
+      "cyclist": {
+        "n": 1,
+        "ap50": 0.0,
+        "ap50_95": 0.0,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "traffic_light": {
+        "n": 115,
+        "ap50": 0.707,
+        "ap50_95": 0.337,
+        "precision": 0.938,
+        "recall": 0.391
+      },
+      "mean": {
+        "ap50": 0.797,
+        "ap50_95": 0.473,
+        "precision": 0.951,
+        "recall": 0.559,
+        "images": 250
+      }
+    },
+    "fine_tuned": {
+      "car": {
+        "n": 622,
+        "ap50": 0.94,
+        "ap50_95": 0.642,
+        "precision": 0.956,
+        "recall": 0.799
+      },
+      "truck": {
+        "n": 17,
+        "ap50": 0.892,
+        "ap50_95": 0.82,
+        "precision": 0.778,
+        "recall": 0.824
+      },
+      "pedestrian": {
+        "n": 6,
+        "ap50": 0.365,
+        "ap50_95": 0.194,
+        "precision": 0.5,
+        "recall": 0.167
+      },
+      "cyclist": {
+        "n": 1,
+        "ap50": 0.0,
+        "ap50_95": 0.0,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "traffic_light": {
+        "n": 115,
+        "ap50": 0.817,
+        "ap50_95": 0.416,
+        "precision": 0.958,
+        "recall": 0.591
+      },
+      "mean": {
+        "ap50": 0.878,
+        "ap50_95": 0.529,
+        "precision": 0.957,
+        "recall": 0.695,
+        "images": 250
+      }
+    }
+  },
+  "coco_test@640": {
+    "stock": {
+      "car": {
+        "n": 25,
+        "ap50": 0.327,
+        "ap50_95": 0.209,
+        "precision": 0.833,
+        "recall": 0.2
+      },
+      "truck": {
+        "n": 12,
+        "ap50": 0.614,
+        "ap50_95": 0.487,
+        "precision": 0.857,
+        "recall": 0.5
+      },
+      "pedestrian": {
+        "n": 113,
+        "ap50": 0.85,
+        "ap50_95": 0.595,
+        "precision": 0.959,
+        "recall": 0.619
+      },
+      "cyclist": {
+        "n": 1,
+        "ap50": 0.25,
+        "ap50_95": 0.1,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "traffic_light": {
+        "n": 13,
+        "ap50": 0.228,
+        "ap50_95": 0.152,
+        "precision": 0.667,
+        "recall": 0.154
+      },
+      "mean": {
+        "ap50": 0.589,
+        "ap50_95": 0.402,
+        "precision": 0.896,
+        "recall": 0.409,
+        "images": 64
+      }
+    },
+    "fine_tuned": {
+      "car": {
+        "n": 25,
+        "ap50": 0.204,
+        "ap50_95": 0.134,
+        "precision": 0.3,
+        "recall": 0.12
+      },
+      "truck": {
+        "n": 12,
+        "ap50": 0.423,
+        "ap50_95": 0.303,
+        "precision": 0.8,
+        "recall": 0.333
+      },
+      "pedestrian": {
+        "n": 113,
+        "ap50": 0.724,
+        "ap50_95": 0.48,
+        "precision": 0.859,
+        "recall": 0.54
+      },
+      "cyclist": {
+        "n": 1,
+        "ap50": 0.0,
+        "ap50_95": 0.0,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "traffic_light": {
+        "n": 13,
+        "ap50": 0.076,
+        "ap50_95": 0.068,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      "mean": {
+        "ap50": 0.464,
+        "ap50_95": 0.307,
+        "precision": 0.58,
+        "recall": 0.33,
+        "images": 64
+      }
+    }
+  },
+  "kitti_test@640": {
+    "stock": {
+      "car": {
+        "n": 14018,
+        "ap50": 0.73,
+        "ap50_95": 0.402,
+        "precision": 0.83,
+        "recall": 0.65
+      },
+      "truck": {
+        "n": 782,
+        "ap50": 0.225,
+        "ap50_95": 0.13,
+        "precision": 0.392,
+        "recall": 0.301
+      },
+      "pedestrian": {
+        "n": 2118,
+        "ap50": 0.349,
+        "ap50_95": 0.13,
+        "precision": 0.581,
+        "recall": 0.371
+      },
+      "cyclist": {
+        "n": 784,
+        "ap50": 0.067,
+        "ap50_95": 0.015,
+        "precision": 0.296,
+        "recall": 0.153
+      },
+      "mean": {
+        "ap50": 0.343,
+        "ap50_95": 0.169,
+        "precision": 0.525,
+        "recall": 0.369,
+        "images": 3297
+      }
+    },
+    "fine_tuned": {
+      "car": {
+        "n": 14018,
+        "ap50": 0.836,
+        "ap50_95": 0.519,
+        "precision": 0.871,
+        "recall": 0.763
+      },
+      "truck": {
+        "n": 782,
+        "ap50": 0.333,
+        "ap50_95": 0.205,
+        "precision": 0.628,
+        "recall": 0.298
+      },
+      "pedestrian": {
+        "n": 2118,
+        "ap50": 0.467,
+        "ap50_95": 0.182,
+        "precision": 0.718,
+        "recall": 0.411
+      },
+      "cyclist": {
+        "n": 784,
+        "ap50": 0.152,
+        "ap50_95": 0.061,
+        "precision": 0.571,
+        "recall": 0.168
+      },
+      "mean": {
+        "ap50": 0.447,
+        "ap50_95": 0.242,
+        "precision": 0.697,
+        "recall": 0.41,
+        "images": 3297
+      }
+    }
+  },
+  "kitti_dev@864": {
+    "stock": {
+      "car": {
+        "n": 1984,
+        "ap50": 0.749,
+        "ap50_95": 0.423,
+        "precision": 0.781,
+        "recall": 0.736
+      },
+      "truck": {
+        "n": 111,
+        "ap50": 0.258,
+        "ap50_95": 0.159,
+        "precision": 0.35,
+        "recall": 0.315
+      },
+      "pedestrian": {
+        "n": 328,
+        "ap50": 0.359,
+        "ap50_95": 0.12,
+        "precision": 0.528,
+        "recall": 0.399
+      },
+      "cyclist": {
+        "n": 109,
+        "ap50": 0.055,
+        "ap50_95": 0.014,
+        "precision": 0.246,
+        "recall": 0.138
+      },
+      "mean": {
+        "ap50": 0.355,
+        "ap50_95": 0.179,
+        "precision": 0.476,
+        "recall": 0.397,
+        "images": 472
+      }
+    },
+    "fine_tuned": {
+      "car": {
+        "n": 1984,
+        "ap50": 0.849,
+        "ap50_95": 0.546,
+        "precision": 0.827,
+        "recall": 0.817
+      },
+      "truck": {
+        "n": 111,
+        "ap50": 0.387,
+        "ap50_95": 0.233,
+        "precision": 0.587,
+        "recall": 0.486
+      },
+      "pedestrian": {
+        "n": 328,
+        "ap50": 0.471,
+        "ap50_95": 0.169,
+        "precision": 0.692,
+        "recall": 0.424
+      },
+      "cyclist": {
+        "n": 109,
+        "ap50": 0.138,
+        "ap50_95": 0.072,
+        "precision": 0.516,
+        "recall": 0.147
+      },
+      "mean": {
+        "ap50": 0.461,
+        "ap50_95": 0.255,
+        "precision": 0.655,
+        "recall": 0.468,
+        "images": 472
+      }
+    }
+  },
+  "latency": {
+    "imgsz=640 zoom=True": {
+      "median_ms": 398.6,
+      "min_ms": 247.9,
+      "threads": 2
+    },
+    "imgsz=640 zoom=False": {
+      "median_ms": 200.3,
+      "min_ms": 99.9,
+      "threads": 2
+    },
+    "imgsz=480 zoom=False": {
+      "median_ms": 151.1,
+      "min_ms": 76.3,
+      "threads": 2
+    }
+  }
+}
