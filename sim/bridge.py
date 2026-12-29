@@ -68,7 +68,7 @@ class Observation:
 
     frame_bgr: np.ndarray             # 640x480
     ego: EgoState
-    gt: dict                          # SCORING ONLY, see docs/DESIGN.md
+    gt: dict                          # SCORING ONLY
     done: bool                        # end of route, or collision
     manual: bool = False              # a human has taken over (key M)
     episode: int = 0                  # changes when the human presses R

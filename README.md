@@ -7,8 +7,7 @@ a car in a 3D browser game.
 
 ![The game seen by the dashcam, and the player's view](reports/sim_sample.jpg)
 
-The design decisions are in [`docs/DESIGN.md`](docs/DESIGN.md), and notes on each part are
-in [`docs/notes/`](docs/notes).
+Notes on each part are in [`docs/notes/`](docs/notes).
 
 ## Run it
 

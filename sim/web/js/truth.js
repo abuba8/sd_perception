@@ -1,5 +1,5 @@
 // Ground truth for scoring. It leaves the game in its own field and must never
-// reach perception or control (see docs/DESIGN.md, "Honesty rule").
+// reach perception or control.
 
 import { VEHICLE } from "./vehicle.js";
 
@@ -44,7 +44,7 @@ export function collides(vehicle, traffic) {
 
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** The `gt` dictionary specified in docs/DESIGN.md. */
+/** The `gt` dictionary, used for scoring only. */
 export function groundTruth({ scenario, route, vehicle, traffic, lights, road, collided }) {
   const { s, d } = road; // road coordinates of the camera's ground point
   const pose = route.at(s);

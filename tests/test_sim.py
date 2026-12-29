@@ -304,7 +304,7 @@ def test_positive_steer_goes_left_and_brakes_stop(sim):
 @needs_chrome
 def test_camera_matches_the_contract(sim):
     """The painted edge lines must appear where a 65 degree, 1.22 m high pinhole
-    camera with zero pitch puts them (docs/DESIGN.md, "Sim camera")."""
+    camera with zero pitch puts them."""
     sim.reset("empty")
     mask = sim.truth().mask
     focal = 320 / np.tan(np.radians(32.5))

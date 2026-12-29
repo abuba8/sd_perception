@@ -1,6 +1,6 @@
 """Every tuning knob of the controller, in one place, with units.
 
-The defaults assume the vehicle described in docs/DESIGN.md. Sections follow
+The defaults assume the vehicle in sim/web/js/vehicle.js. Sections follow
 the data flow: vehicle -> lane memory -> steering -> speed -> obstacles ->
 signs and lights.
 """
