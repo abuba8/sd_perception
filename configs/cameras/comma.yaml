@@ -1,0 +1,12 @@
+# comma.ai EON/two dashcam, the camera of comma10k and of calib_challenge.
+# Intrinsics are published by comma (focal length 910 px); every car mounts it
+# at a slightly different angle, so pitch 0 is a starting point only. Turn on
+# PerceptionConfig.auto_pitch (run_video.py does) to refine it from the lanes.
+width: 1164
+height: 874
+fx: 910.0
+fy: 910.0
+cx: 582.0
+cy: 437.0
+height_m: 1.22
+pitch_deg: 0.0

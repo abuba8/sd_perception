@@ -1,0 +1,10 @@
+# Shinjuku street clip (theAIGuysCode/Object-Detection-API, data/video/video.mp4),
+# filmed at walking pace and eye height. Camera unknown: a 60 deg lens and 1.6 m
+# are guesses, so treat distances as rough. Used to look at pedestrians.
+width: 640
+height: 360
+fx: 554.0
+fy: 554.0
+height_m: 1.6
+pitch_deg: 0.0
+bonnet_visible: false

@@ -1,0 +1,324 @@
+<!doctype html>
+<!-- Runs inside headless Chrome, driven by convert_assets.py. Turns downloaded
+     models of every shape and format into small GLB files that all follow one
+     rule: metres, wheels or feet on y = 0, centred, front towards +X. -->
+<script type="importmap">
+{"imports": {"three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+import { ColladaLoader } from "three/addons/loaders/ColladaLoader.js";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { Tree } from "/ez/package/build/ez-tree.es.js";
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+async function texture(url, size = 512, flipY = true) {
+  const image = await new THREE.ImageLoader().loadAsync(url);
+  const c = document.createElement("canvas");
+  c.width = c.height = Math.min(size, image.width);
+  c.getContext("2d").drawImage(image, 0, 0, c.width, c.height);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.flipY = flipY; // glTF textures count v from the top, others from the bottom
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.userData = { mimeType: "image/jpeg" }; // smaller than PNG for photos
+  return t;
+}
+
+async function load(url) {
+  if (/gltf$|glb$/.test(url)) return (await new GLTFLoader().loadAsync(url)).scene;
+  if (/dae$/.test(url)) return (await new ColladaLoader().loadAsync(url)).scene;
+  if (/fbx$/.test(url)) return new FBXLoader().loadAsync(url);
+  return new OBJLoader().loadAsync(url);
+}
+
+/** Collapse a scene into one geometry per material name, in world space. */
+function flatten(object) {
+  object.updateMatrixWorld(true);
+  const groups = new Map();
+  object.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const materials = [mesh.material].flat();
+    const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+    if (mesh.isSkinnedMesh) { // freeze the current pose into the vertices
+      const p = g.attributes.position, v = V(0, 0, 0);
+      const src = mesh.geometry.index;
+      mesh.skeleton.update();
+      for (let i = 0; i < p.count; i++) {
+        const k = src ? src.getX(i) : i;
+        mesh.getVertexPosition(k, v);
+        p.setXYZ(i, v.x, v.y, v.z);
+      }
+      g.computeVertexNormals();
+    }
+    g.applyMatrix4(mesh.matrixWorld);
+    const parts = Array.isArray(mesh.material) && g.groups.length ? g.groups
+      : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
+    for (const part of parts) {
+      const out = new THREE.BufferGeometry();
+      for (const name of ["position", "normal", "uv"]) {
+        const a = g.attributes[name], n = name === "uv" ? 2 : 3;
+        const data = new Float32Array(part.count * n);
+        for (let i = 0; a && i < part.count; i++) {
+          for (let k = 0; k < n; k++) data[i * n + k] = a.getComponent(part.start + i, k);
+        }
+        out.setAttribute(name, new THREE.Float32BufferAttribute(data, n));
+      }
+      const m = materials[part.materialIndex];
+      if (!groups.has(m.name)) groups.set(m.name, { material: m, list: [] });
+      groups.get(m.name).list.push(out);
+    }
+  });
+  return [...groups.values()].map(({ material, list }) => ({ material, geometry: mergeVertices(mergeGeometries(list)) }));
+}
+
+const isGlass = (name) => /glass|window/i.test(name);
+
+/** Scale to `length` metres, turn the front to +X, put it on the ground. */
+function normalise(parts, { front, up, length, name }) {
+  const f = V(...front), u = V(...up);
+  const basis = new THREE.Matrix4().makeBasis(f, u, V(0, 0, 0).crossVectors(f, u)).transpose();
+  const box = new THREE.Box3();
+  for (const { geometry } of parts) {
+    geometry.applyMatrix4(basis);
+    geometry.computeBoundingBox();
+    box.union(geometry.boundingBox);
+  }
+  const k = length / (box.max.x - box.min.x);
+  const c = box.getCenter(V(0, 0, 0));
+  const group = new THREE.Group();
+  group.name = name;
+  for (const { geometry, material } of parts) {
+    geometry.translate(-c.x, -box.min.y, -c.z).scale(k, k, k);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = material.name;
+    group.add(mesh);
+  }
+  const size = box.getSize(V(0, 0, 0)).multiplyScalar(k);
+  group.userData = { length: size.x, height: size.y, width: size.z };
+  return group;
+}
+
+const toGlb = async (object, animations = []) => {
+  const buffer = await new GLTFExporter().parseAsync(object, { binary: true, animations });
+  let s = "";
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(s);
+};
+
+window.convertCar = async (spec) => {
+  const body = await load(spec.url);
+  const all = new THREE.Group();
+  body.position.set(...(spec.bodyOffset ?? [0, 0, 0]));
+  all.add(body);
+  for (const [url, x, y, z, mirror] of spec.wheels ?? []) {
+    const wheel = await load(url);
+    wheel.position.set(x, y, z);
+    if (mirror) wheel.rotation.y = Math.PI;
+    all.add(wheel);
+  }
+  const textures = {};
+  for (const [name, url] of Object.entries(spec.textures ?? {})) textures[name] = await texture(url);
+  const parts = flatten(all).filter((p) => !(spec.drop ?? []).includes(p.material.name));
+  for (const part of parts) {
+    const { name } = part.material;
+    if (spec.textures) {
+      part.material = new THREE.MeshStandardMaterial({
+        map: textures[name] ?? null, roughness: 0.42, metalness: 0.0,
+        color: textures[name] ? 0xffffff : 0x101316,
+      });
+      part.material.name = name;
+    } else {
+      // Keep only the colour map: normal and roughness maps are invisible at
+      // dashcam distances but cost megabytes.
+      const old = part.material;
+      const map = old.map ? await texture(canvasOf(old.map.image), 512, old.map.flipY) : null;
+      part.material = new THREE.MeshStandardMaterial({
+        map, color: old.color, roughness: isGlass(name) ? 0.12 : Math.max(0.3, Math.min(old.roughness, 0.7)),
+        metalness: Math.min(old.metalness ?? 0, 0.4),
+      });
+      part.material.name = name;
+      if (isGlass(name)) part.material.color.set(0x14191d);
+    }
+  }
+  const model = normalise(parts, spec);
+  return { glb: await toGlb(model), info: model.userData };
+};
+
+function canvasOf(image) {
+  const c = document.createElement("canvas");
+  c.width = image.width;
+  c.height = image.height;
+  c.getContext("2d").drawImage(image, 0, 0);
+  return c.toDataURL();
+}
+
+/** Skinned person with a looping, in-place "walk" clip, 1 unit = 1 m. */
+window.convertPerson = async (spec) => {
+  let object, clip;
+  if (spec.gltf) {
+    const g = await new GLTFLoader().loadAsync(spec.gltf);
+    object = g.scene;
+    clip = g.animations[0];
+  } else {
+    object = await load(spec.fbx);
+    await dress(object, spec);
+    clip = (await load(spec.walk)).animations[0];
+  }
+  // Keep the figure in place: remove horizontal motion from position tracks.
+  clip.tracks = clip.tracks.filter((t) => !t.name.endsWith(".scale"));
+  for (const t of clip.tracks.filter((t) => t.name.endsWith(".position"))) {
+    const n = t.values.length / 3;
+    for (const axis of spec.lockAxes ?? [0, 2]) {
+      const first = t.values[axis], drift = t.values[(n - 1) * 3 + axis] - first;
+      for (let i = 0; i < n; i++) t.values[i * 3 + axis] -= (drift * i) / (n - 1);
+    }
+  }
+  clip.name = "walk";
+  const materials = new Map();
+  for (const mesh of meshes(object)) {
+    for (const m of [mesh.material].flat()) {
+      if (!materials.has(m)) {
+        const map = m.map ? await texture(canvasOf(m.map.image), 512, m.map.flipY) : null;
+        if (m.alphaTest && map) map.userData = {};
+        materials.set(m, Object.assign(new THREE.MeshStandardMaterial({ map, roughness: 0.85, alphaTest: m.alphaTest }), { name: m.name }));
+      }
+    }
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => materials.get(m)) : materials.get(mesh.material);
+  }
+  const mixer = new THREE.AnimationMixer(object);
+  mixer.clipAction(clip).play();
+  mixer.setTime(0.01);
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(object, true);
+  const holder = new THREE.Group();
+  const k = spec.height / (box.max.y - box.min.y);
+  object.scale.multiplyScalar(k);
+  const c = box.getCenter(V(0, 0, 0)).multiplyScalar(k);
+  object.position.set(object.position.x * k - c.x, object.position.y * k - box.min.y * k, object.position.z * k - c.z);
+  const turn = new THREE.Group();
+  turn.rotation.y = spec.turn;
+  turn.add(object);
+  holder.add(turn);
+  return { glb: await toGlb(holder, [clip]), info: { height: spec.height, duration: clip.duration } };
+};
+
+const meshes = (o) => { const list = []; o.traverse((m) => m.isMesh && list.push(m)); return list; };
+
+async function dress(object, spec) {
+  const maps = {};
+  for (const [key, url] of Object.entries(spec.textures)) maps[key] = await texture(url);
+  for (const mesh of meshes(object)) {
+    const convert = (m) => {
+      const key = Object.keys(maps).find((k) => m.name.toLowerCase().includes(k));
+      const out = new THREE.MeshStandardMaterial({ map: maps[key] ?? null, alphaTest: key === "opacity" ? 0.5 : 0 });
+      out.name = m.name;
+      return out;
+    };
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(convert) : convert(mesh.material);
+  }
+}
+
+// ---- cyclist: pose a person on a bicycle and freeze the result -------------
+
+/** Rotate `bone` so that `tip` ends up in direction `target` (world space). */
+function aim(bone, tip, target) {
+  bone.updateWorldMatrix(true, true);
+  const origin = bone.getWorldPosition(V(0, 0, 0));
+  const now = tip.getWorldPosition(V(0, 0, 0)).sub(origin).normalize();
+  const want = target.clone().sub(origin).normalize();
+  const turn = new THREE.Quaternion().setFromUnitVectors(now, want);
+  const world = bone.getWorldQuaternion(new THREE.Quaternion());
+  const parent = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+  bone.quaternion.copy(parent.invert().multiply(turn).multiply(world));
+  bone.updateWorldMatrix(true, true);
+}
+
+/** Two-bone inverse kinematics: put `end` at `target`, bending towards `pole`. */
+function reach(upper, lower, end, target, pole) {
+  const p = (b) => b.getWorldPosition(V(0, 0, 0));
+  upper.updateWorldMatrix(true, true);
+  const a = p(upper), l1 = a.distanceTo(p(lower)), l2 = p(lower).distanceTo(p(end));
+  const d = Math.min(a.distanceTo(target), (l1 + l2) * 0.999);
+  const along = target.clone().sub(a).normalize();
+  // Law of cosines: how far along the line, and how far off it, the joint lies.
+  const x = (d * d + l1 * l1 - l2 * l2) / (2 * d);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const side = pole.clone().addScaledVector(along, -pole.dot(along)).normalize();
+  aim(upper, lower, a.clone().addScaledVector(along, x).addScaledVector(side, h));
+  aim(lower, end, target);
+}
+
+window.convertCyclist = async (spec) => {
+  const rider = await load(spec.fbx);
+  await dress(rider, spec);
+  rider.scale.multiplyScalar(spec.riderScale);
+  rider.rotation.y = spec.turn;
+  const bones = {};
+  rider.traverse((b) => { if (b.isBone) bones[b.name.replace(/^Bip01_?/, "").replace(/ /g, "_")] ??= b; });
+  window.boneNames = Object.keys(bones);
+  const root = new THREE.Group();
+  root.add(rider);
+  root.updateMatrixWorld(true);
+  // Lift the pelvis onto the saddle, lean the torso, then place hands and feet.
+  const pelvis = bones.Pelvis;
+  const offset = V(...spec.hip).sub(pelvis.getWorldPosition(V(0, 0, 0)));
+  rider.position.add(offset);
+  root.updateMatrixWorld(true);
+  const chest = bones.Spine.getWorldPosition(V(0, 0, 0)).add(V(Math.sin(spec.lean), Math.cos(spec.lean), 0));
+  aim(bones.Spine, bones.Neck, chest);
+  for (const [s, z] of [["R", 1], ["L", -1]]) {
+    reach(bones[`${s}_Thigh`], bones[`${s}_Calf`], bones[`${s}_Foot`], V(...spec.foot[s]), V(1, 0.3, z * 0.15));
+    aim(bones[`${s}_Foot`], bones[`${s}_Toe0`], bones[`${s}_Foot`].getWorldPosition(V(0, 0, 0)).add(V(1, -0.45, z * 0.1)));
+    reach(bones[`${s}_UpperArm`], bones[`${s}_Forearm`], bones[`${s}_Hand`], V(...spec.hand[s]), V(-0.3, -1, z * 0.4));
+  }
+  const bike = normalise(flatten(await load(spec.bicycle)).filter((p) => !spec.drop.includes(p.material.name)), { front: spec.bikeFront, up: [0, 1, 0], length: 1.78, name: "bike" });
+  for (const m of meshes(bike)) m.material = Object.assign(new THREE.MeshStandardMaterial({ color: m.material.color, roughness: 0.5 }), { name: m.material.name });
+  const group = new THREE.Group();
+  for (const part of [...flatten(root), ...flatten(bike)]) {
+    const mesh = new THREE.Mesh(part.geometry, part.material);
+    mesh.name = part.material.name;
+    group.add(mesh);
+  }
+  return { glb: await toGlb(group), info: {} };
+};
+
+// ---- trees: render them once, use the picture on a flat card ----------------
+
+window.renderTree = async ({ preset, seed, size, tint }) => {
+  const tree = new Tree();
+  tree.loadPreset(preset);
+  tree.options.seed = seed;
+  if (tint) tree.options.leaves.tint = tint;
+  tree.generate();
+  await new Promise((resolve) => setTimeout(resolve, 1500)); // bark and leaf images
+  const scene = new THREE.Scene();
+  scene.add(tree, new THREE.HemisphereLight(0xd5e4f2, 0x5b5a3f, 1.9));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 3.2);
+  sun.position.set(-50, 90, 60);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 300 });
+  sun.shadow.bias = -0.002;
+  scene.add(sun);
+  tree.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = true; });
+  const box = new THREE.Box3().setFromObject(tree);
+  const h = box.max.y, half = Math.max(box.max.x, -box.min.x) * 1.02;
+  const side = Math.max(h, 2 * half);
+  const camera = new THREE.OrthographicCamera(-side / 2, side / 2, side, 0, 0.1, 500);
+  camera.position.set(0, 0, 200);
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  renderer.shadowMap.enabled = true;
+  renderer.setSize(size, size);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.render(scene, camera);
+  return { png: renderer.domElement.toDataURL("image/png").split(",")[1], metres: side };
+};
+window.ready = true;
+</script>

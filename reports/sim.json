@@ -1,0 +1,186 @@
+{
+ "frames": {
+  "curves": 80,
+  "highway": 129,
+  "town": 61
+ },
+ "segmentation_iou": {
+  "curves": {
+   "road": 0.921,
+   "lane_marking": 0.651,
+   "undrivable": 0.98,
+   "movable": 0.842
+  },
+  "highway": {
+   "road": 0.917,
+   "lane_marking": 0.626,
+   "undrivable": 0.974,
+   "movable": 0.399
+  },
+  "town": {
+   "road": 0.918,
+   "lane_marking": 0.676,
+   "undrivable": 0.973,
+   "movable": 0.762
+  },
+  "all": {
+   "road": 0.918,
+   "lane_marking": 0.646,
+   "undrivable": 0.976,
+   "movable": 0.748
+  }
+ },
+ "detection_recall": {
+  "sign": {
+   "0-10 m": {
+    "found": 2,
+    "present": 2
+   },
+   "10-20 m": {
+    "found": 4,
+    "present": 4
+   },
+   "20-30 m": {
+    "found": 5,
+    "present": 5
+   },
+   "30-40 m": {
+    "found": 2,
+    "present": 2
+   },
+   "40-60 m": {
+    "found": 3,
+    "present": 3
+   }
+  },
+  "car": {
+   "0-10 m": {
+    "found": 6,
+    "present": 6
+   },
+   "10-20 m": {
+    "found": 9,
+    "present": 9
+   },
+   "20-30 m": {
+    "found": 9,
+    "present": 9
+   },
+   "30-40 m": {
+    "found": 14,
+    "present": 15
+   },
+   "40-60 m": {
+    "found": 32,
+    "present": 43
+   },
+   "60-100 m": {
+    "found": 41,
+    "present": 87
+   }
+  },
+  "cyclist": {
+   "10-20 m": {
+    "found": 1,
+    "present": 1
+   },
+   "20-30 m": {
+    "found": 1,
+    "present": 3
+   },
+   "30-40 m": {
+    "found": 0,
+    "present": 1
+   },
+   "40-60 m": {
+    "found": 0,
+    "present": 4
+   },
+   "60-100 m": {
+    "found": 0,
+    "present": 8
+   }
+  },
+  "truck": {
+   "10-20 m": {
+    "found": 1,
+    "present": 1
+   },
+   "20-30 m": {
+    "found": 1,
+    "present": 1
+   },
+   "30-40 m": {
+    "found": 1,
+    "present": 1
+   },
+   "40-60 m": {
+    "found": 8,
+    "present": 9
+   },
+   "60-100 m": {
+    "found": 5,
+    "present": 15
+   }
+  },
+  "pedestrian": {
+   "0-10 m": {
+    "found": 1,
+    "present": 1
+   },
+   "10-20 m": {
+    "found": 2,
+    "present": 2
+   },
+   "20-30 m": {
+    "found": 2,
+    "present": 2
+   },
+   "30-40 m": {
+    "found": 0,
+    "present": 2
+   },
+   "40-60 m": {
+    "found": 0,
+    "present": 6
+   },
+   "60-100 m": {
+    "found": 0,
+    "present": 8
+   }
+  },
+  "traffic_light": {
+   "0-10 m": {
+    "found": 0,
+    "present": 1
+   },
+   "20-30 m": {
+    "found": 1,
+    "present": 1
+   },
+   "30-40 m": {
+    "found": 1,
+    "present": 1
+   },
+   "40-60 m": {
+    "found": 0,
+    "present": 1
+   }
+  }
+ },
+ "false_alarms": {
+  "car": 10,
+  "truck": 0,
+  "cyclist": 0,
+  "pedestrian": 0,
+  "traffic_light": 0
+ },
+ "sign_reading": {
+  "correct": 13,
+  "detected": 16
+ },
+ "light_state": {
+  "correct": 2,
+  "detected": 2
+ }
+}

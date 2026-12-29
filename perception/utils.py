@@ -7,6 +7,7 @@ flat. Everything here is dependency-light so other modules can import it freely.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -71,6 +72,24 @@ def get_device(requested: str = "auto") -> str:
         _logger.warning("CUDA unavailable. Falling back to CPU.")
         return "cpu"
     return "cpu"
+
+
+def choose_cpu_threads(requested: int = 0) -> int:
+    """How many threads the networks should use on a CPU; 0 = decide here.
+
+    More is not always faster. A network's threads wait for each other after
+    every layer, so if another program occupies one core, all threads stand
+    still until the last one gets its turn. On a busy 2-core machine two threads
+    ran 15x slower than one. Hence only idle cores are used, and at most 4: small
+    networks gain little beyond that. OMP_NUM_THREADS, if set, wins over the guess.
+    """
+    if requested > 0:
+        return requested
+    if os.environ.get("OMP_NUM_THREADS", "").isdigit():
+        return max(1, int(os.environ["OMP_NUM_THREADS"]))
+    cores = os.cpu_count() or 1
+    busy = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.0  # absent on Windows
+    return max(1, min(4, round(cores - busy)))
 
 
 # --------------------------------------------------------------------------- #
