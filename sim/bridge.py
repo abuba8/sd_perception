@@ -112,6 +112,7 @@ class _Server:
         self._loop = asyncio.new_event_loop()
         self._stop = asyncio.Event()
         self.connected = threading.Event()
+        self.pages = 0                    # counts connections, so a reload is noticed
         self._ready: Future[int] = Future()
         self._thread = threading.Thread(target=self._run, name="sim-server", daemon=True)
         self._thread.start()
@@ -163,6 +164,7 @@ class _Server:
     async def _handle(self, connection: ServerConnection) -> None:
         # The newest page wins, so that reloading the browser tab just works.
         self._client = connection
+        self.pages += 1
         self.connected.set()
         try:
             async for message in connection:
@@ -268,8 +270,13 @@ class SimBridge:
 
     def __init__(self, host: str = "127.0.0.1", port: int = 8765, lockstep: bool = True,
                  scenario: str = "town", dt: float = 0.1, headless: bool = True,
-                 launch_browser: bool = True, seed: int = 0, timeout_s: float = 60.0) -> None:
-        """``port=0`` picks a free port. ``timeout_s`` limits every wait."""
+                 launch_browser: bool = True, seed: int = 0, timeout_s: float = 60.0,
+                 wait: bool = True) -> None:
+        """``port=0`` picks a free port. ``timeout_s`` limits every wait.
+
+        ``wait=False`` returns before a page is connected; call
+        ``wait_for_page`` before ``reset``.
+        """
         if not 0.02 <= dt <= 1.0:
             raise ValueError("dt must be between 0.02 and 1.0 s")
         self.scenario, self.seed, self.dt = scenario, seed, dt
@@ -281,6 +288,7 @@ class SimBridge:
         self._latest: tuple[dict, bytes] | None = None   # newest unread realtime frame
         self._step_times: deque[float] = deque(maxlen=6)
         self._hinted = False
+        self._page = 0                                   # the page that was last reset
         self._chrome: _HeadlessChrome | None = None
         self._server = _Server(host, port, self._receive)
         self.url = f"http://{host}:{self._server.port}/"
@@ -291,7 +299,7 @@ class SimBridge:
                 open_window(self.url)
             else:
                 log.info("waiting for a browser at %s", self.url)
-            if not self._server.connected.wait(timeout_s):
+            if wait and not self._server.connected.wait(timeout_s):
                 raise SimError(f"no browser connected to {self.url} within {timeout_s:.0f} s."
                                + self._page_errors())
         except BaseException:
@@ -300,12 +308,17 @@ class SimBridge:
 
     # -- public API ---------------------------------------------------------
 
+    def wait_for_page(self, timeout_s: float | None = None) -> bool:
+        """Block until a page is connected (None = for ever); False on timeout."""
+        return self._server.connected.wait(timeout_s)
+
     def reset(self, scenario: str | None = None, seed: int | None = None) -> Observation:
         """Rebuild the world and return its first frame."""
         self.scenario = scenario or self.scenario
         self.seed = self.seed if seed is None else seed
         if self.scenario not in SCENARIOS:
             raise ValueError(f"unknown scenario {self.scenario!r}, choose from {SCENARIOS}")
+        self._page = self._server.pages
         answer = self._ask({"type": "reset", "scenario": self.scenario, "seed": self.seed,
                             "lockstep": self.lockstep})
         with self._news:
@@ -319,6 +332,7 @@ class SimBridge:
         if self.lockstep:
             return self._observation(*self._ask(message))
         self._check_rate()
+        self._check_page()
         self._server.send(json.dumps(message))
         return self._observation(*self._wait(self._take_latest))
 
@@ -376,6 +390,7 @@ class SimBridge:
 
     def _ask(self, message: dict) -> tuple[dict, bytes]:
         """Send a request and wait for the answer with the same id."""
+        self._check_page()
         self._ids += 1
         request_id = self._ids
         self._server.send(json.dumps({**message, "id": request_id}))
@@ -388,6 +403,7 @@ class SimBridge:
         deadline = time.monotonic() + self._timeout_s
         with self._news:
             while True:
+                self._check_page()
                 if (result := take()) is not None:
                     return result
                 if not self._server.connected.is_set():
@@ -397,6 +413,11 @@ class SimBridge:
                     raise SimError(f"the game did not answer within {self._timeout_s:.0f} s."
                                    + self._page_errors())
                 self._news.wait(min(left, 0.5))
+
+    def _check_page(self) -> None:
+        """A page that was just opened has no world yet: it needs a reset first."""
+        if self._server.pages != self._page:
+            raise SimError("the game page was reloaded; reset it before driving on.")
 
     def _page_errors(self) -> str:
         errors = self._chrome.errors if self._chrome else []

@@ -41,3 +41,6 @@ outputs/
 
 # Personal guides, kept local
 /guides/
+
+# Built by sim/tools/build_web_pilot.py from weights/ and the code
+/sim/web/autopilot/

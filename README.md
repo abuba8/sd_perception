@@ -19,13 +19,23 @@ pip install -r requirements.txt
 
 python scripts/drive.py --scenario town       # opens the game; the networks drive
 python scripts/drive.py --scenario town --lockstep     # slow computer: the game waits
+python scripts/serve_demo.py                  # keeps the demo ready at http://127.0.0.1:8765/
+python -m sim.tools.build_web_pilot           # networks and code for a page without Python, see below
 python -m sim.play                            # drive it yourself (WASD)
 python scripts/run_video.py --input my.mp4 --camera configs/cameras/udacity.yaml --output outputs/my.mp4
 python -m pytest -q
 ```
 
+While you drive, the autopilot watches, so it knows the speed limit when you hand over. It only
+takes over from inside a proper lane; anywhere else it says where to steer first.
+
 In the game: `M` autopilot on/off, `R` restart, `C` camera, `1`-`4` choose a road.
 Scenarios: `town`, `highway`, `curves`, `empty`.
+
+The game also drives itself without any Python installed: `build_web_pilot` (needs
+`pip install onnx onnxscript`) writes `sim/web/autopilot/`; put `sim/web/` on any static web
+host and open `index.html?offline`. The same pipeline and controller then run in the browser
+through Pyodide, the networks through ONNX Runtime on WebGPU (without it: in slow motion).
 
 For your own video, copy a file in `configs/cameras/` and enter your camera's focal
 length and mounting height. Distances are only as good as those two numbers.

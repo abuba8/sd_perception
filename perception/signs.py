@@ -25,8 +25,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from perception.models.signnet import (
-    BACKGROUND_ID, INPUT_SIZE, SIGN_NAMES, SPEED_LIMITS_KMH, STOP_ID, YIELD_ID, SignNet,
+from perception.sign_classes import (
+    BACKGROUND_ID, INPUT_SIZE, SIGN_NAMES, SPEED_LIMITS_KMH, STOP_ID, YIELD_ID,
 )
 from perception.types import BBox, TrafficSign
 from perception.utils import get_device, get_logger
@@ -95,6 +95,20 @@ def crop_sign(frame_bgr: np.ndarray, bbox: tuple[float, ...], padding: float = C
                       interpolation=cv2.INTER_AREA if shrink else cv2.INTER_LINEAR)
 
 
+def sign_batch(frame_bgr: np.ndarray, boxes: np.ndarray) -> np.ndarray:
+    """SignNet's input: RGB crops (N, 3, 40, 40), scaled to 0..1."""
+    crops = np.stack([crop_sign(frame_bgr, box) for box in boxes])
+    return crops[..., ::-1].transpose(0, 3, 1, 2).astype(np.float32) / 255
+
+
+def far_look(frame_bgr: np.ndarray, imgsz: int) -> tuple[tuple[int, int, int, int], int]:
+    """``FAR_WINDOW`` in pixels, and the network input width for the enlarged look at it."""
+    height, width = frame_bgr.shape[:2]
+    x1, y1, x2, y2 = (int(f * side) for f, side in zip(FAR_WINDOW, (width, height, width, height)))
+    # The network's input side must be a multiple of its largest stride, 32.
+    return (x1, y1, x2, y2), round(imgsz * FAR_ZOOM * (x2 - x1) / max(width, height) / 32) * 32
+
+
 def touches_edge(boxes: np.ndarray, window: tuple[int, int, int, int], margin: float = 2.0) -> np.ndarray:
     """Which boxes reach the window's edge, i.e. probably show half a sign."""
     x1, y1, x2, y2 = window
@@ -134,6 +148,8 @@ class SignPerception:
         import torch
         from ultralytics import YOLO
 
+        from perception.models.signnet import SignNet
+
         self._torch = torch
         self.device = get_device(device)
         self.conf = conf
@@ -161,10 +177,7 @@ class SignPerception:
         boxes, confidences = self._run_detector(frame_bgr, imgsz)
         if not self.look_far:
             return boxes, confidences
-        height, width = frame_bgr.shape[:2]
-        x1, y1, x2, y2 = (int(f * side) for f, side in zip(FAR_WINDOW, (width, height, width, height)))
-        # The network's input side must be a multiple of its largest stride, 32.
-        far_imgsz = round(imgsz * FAR_ZOOM * (x2 - x1) / max(width, height) / 32) * 32
+        (x1, y1, x2, y2), far_imgsz = far_look(frame_bgr, imgsz)
         far_boxes, far_confidences = self._run_detector(frame_bgr[y1:y2, x1:x2], far_imgsz)
         far_boxes = far_boxes + np.array([x1, y1, x1, y1], np.float32)
         whole = ~touches_edge(far_boxes, (x1, y1, x2, y2))
@@ -175,8 +188,7 @@ class SignPerception:
         """Stage 2: return class probabilities (N,44) for the given boxes."""
         if len(boxes) == 0:
             return np.zeros((0, BACKGROUND_ID + 1), np.float32)
-        crops = np.stack([crop_sign(frame_bgr, box) for box in boxes])
-        rgb = self._torch.from_numpy(crops[..., ::-1].copy()).permute(0, 3, 1, 2).float() / 255
+        rgb = self._torch.from_numpy(sign_batch(frame_bgr, boxes))
         with self._torch.inference_mode():
             return self._classifier(rgb.to(self.device)).softmax(dim=1).cpu().numpy()
 

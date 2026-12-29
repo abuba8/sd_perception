@@ -18,6 +18,7 @@ from control.obstacles import ObstacleTracker
 from control.odometry import Motion, Odometry
 from control.road_rules import (NewSightings, SpeedLimitRule, StopSignRule, StopSignState,
                                 TrafficLightRule)
+from control.takeover import TakeoverRule
 from perception.types import ControlCommand, EgoLane, EgoState, ScenePerception
 
 _STRAIGHT_AHEAD = EgoLane(coeffs=(0.0, 0.0, 0.0), width_m=3.5, confidence=0.0)
@@ -39,18 +40,30 @@ class DrivingController:
         """Forget everything. Call when the car is moved to a new place."""
         cfg = self.config
         self._odometry = Odometry(cfg.camera_to_rear_axle_m)
-        self._lane = LaneMemory(cfg)
-        self._obstacles = ObstacleTracker(cfg)
         self._stop_sign = StopSignRule(cfg)
         self._light = TrafficLightRule(cfg)
         self._limits = SpeedLimitRule(cfg)
         self._new_signs, self._new_lights = NewSightings(), NewSightings()
+        self._takeover = TakeoverRule(cfg)
+        self._wait = ""
+        self._last_t: float | None = None
+        self._last_image_t: float | None = None
+        self.take_over()
+
+    def take_over(self) -> None:
+        """Call when a human hands over the wheel.
+
+        While they drove, ``step`` was called all the same, so signs, limits and
+        lights along the road are known and stay. What was placed relative to
+        our own steering is wrong if somebody else steered: look at it afresh.
+        """
+        cfg = self.config
+        self._lane = LaneMemory(cfg)
+        self._obstacles = ObstacleTracker(cfg)
         self._clearance = ClearanceGuard(cfg)
         self._behavior = BehaviorPlanner(cfg)
         self._lateral = LateralController(cfg)
         self._pedals = PedalMapper(cfg)
-        self._last_t: float | None = None
-        self._last_image_t: float | None = None
 
     @property
     def lane(self) -> EgoLane | None:
@@ -86,6 +99,7 @@ class DrivingController:
         if new_image and age <= cfg.max_latency_s:
             image_dt = dt if self._last_image_t is None else scene.timestamp_s - self._last_image_t
             self._observe(scene, speed, min(image_dt, cfg.max_dt_s))
+            self._wait = self._takeover.step(scene, min(image_dt, cfg.max_dt_s))
             self._last_image_t = scene.timestamp_s
 
         s_now = self._odometry.s
@@ -102,7 +116,8 @@ class DrivingController:
         throttle, brake = (self._pedals.hold() if plan.mode is Mode.STOPPED
                            else self._pedals.step(plan.accel_mps2, dt, plan.emergency))
         return ControlCommand(steer=steer, throttle=throttle, brake=brake, mode=plan.mode.value,
-                              target_speed_mps=plan.target_speed_mps, reason=plan.reason)
+                              target_speed_mps=plan.target_speed_mps, reason=plan.reason,
+                              wait=self._wait)
 
     def _observe(self, scene: ScenePerception, speed: float, image_dt: float) -> None:
         """Feed one image to the memories, placed where it was taken."""

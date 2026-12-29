@@ -167,6 +167,9 @@ class FreeSpace:
     profile: list[int]                     # length == image_width
     coverage: float                        # fraction of columns with free space
     distance_ahead_m: float | None = None  # free distance straight ahead
+    on_road: bool = True                   # the ground just in front of us is road
+    left_of_lane_m: float = 0.0            # width of the road beyond our lane's borders
+    right_of_lane_m: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -239,3 +242,6 @@ class ControlCommand:
     mode: str = "cruise"                   # cruise|follow|stopping|stopped|emergency|lost
     target_speed_mps: float = 0.0
     reason: str = ""
+    # While a human drives: what they should do before the autopilot can take
+    # over (control/takeover.py). "" = it can.
+    wait: str = ""

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from perception.geometry import CameraModel
-from perception.types import SEG_EGO, SEG_LANE, SEG_ROAD, EgoLane, FreeSpace
+from perception.types import SEG_EGO, SEG_LANE, SEG_MOVABLE, SEG_ROAD, EgoLane, FreeSpace
 
 _CAR_HALF_WIDTH_M = 1.0
 _LOOKAHEAD_M = np.arange(3.0, 60.0, 0.5)
@@ -48,8 +48,47 @@ def estimate_free_space(class_map: np.ndarray, camera: CameraModel,
 
     free = first_blocked > start
     profile = np.where(free, height - first_blocked, height)
+    left, right = _road_beside(class_map, camera, ego_lane) if ego_lane else (0.0, 0.0)
     return FreeSpace(profile=profile.astype(int).tolist(), coverage=float(free.mean()),
-                     distance_ahead_m=_distance_ahead(class_map, camera, ego_lane))
+                     distance_ahead_m=_distance_ahead(class_map, camera, ego_lane),
+                     on_road=_on_road(class_map, camera), left_of_lane_m=left,
+                     right_of_lane_m=right)
+
+
+def _share_of_road(class_map: np.ndarray, camera: CameraModel, x: np.ndarray,
+                   y: np.ndarray) -> np.ndarray:
+    """For each row of ground points (metres), the share that is road.
+
+    Road users stand on the road, so they count as road. nan = nothing visible.
+    """
+    height, width = class_map.shape
+    uv = np.round(camera.ground_to_pixel(np.stack([x.ravel(), y.ravel()], axis=1)))
+    inside = (uv[:, 0] >= 0) & (uv[:, 0] < width) & (uv[:, 1] >= 0) & (uv[:, 1] < height)
+    pixels = uv[inside].astype(int)
+    road = np.zeros(len(uv))
+    road[inside] = np.isin(class_map[pixels[:, 1], pixels[:, 0]], (SEG_ROAD, SEG_LANE, SEG_MOVABLE))
+    seen = inside.reshape(x.shape).sum(axis=1)
+    return np.where(seen > 0, road.reshape(x.shape).sum(axis=1) / np.maximum(seen, 1), np.nan)
+
+
+def _on_road(class_map: np.ndarray, camera: CameraModel) -> bool:
+    """Is the ground just in front of the car, on both sides, road?"""
+    x, y = np.meshgrid(np.arange(3.0, 8.0, 0.5), np.linspace(-0.9, 0.9, 7))
+    share = _share_of_road(class_map, camera, x, y)      # one value per strip along the car
+    return bool(np.nanmean(share) >= 0.8 and np.nanmin(share[[0, -1]]) >= 0.5)
+
+
+def _road_beside(class_map: np.ndarray, camera: CameraModel, lane: EgoLane) -> tuple[float, float]:
+    """How far the road goes on to the left and right of our lane, up to 8 m."""
+    step = 0.25
+    beyond = np.arange(step, 8.0 + step, step)
+    x, out = np.meshgrid(np.arange(9.0, 20.0, 1.0), beyond)
+    widths = []
+    for side in (1, -1):
+        share = _share_of_road(class_map, camera, x, lane.y_at(x) + side * (lane.width_m / 2 + out))
+        ends = np.nonzero(~(share >= 0.5))[0]
+        widths.append(float(step * ends[0]) if len(ends) else float(beyond[-1]))
+    return widths[0], widths[1]
 
 
 def _distance_ahead(class_map: np.ndarray, camera: CameraModel,

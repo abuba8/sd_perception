@@ -41,6 +41,13 @@ class ControlConfig:
     lane_blind_stop_s: float = 3.0          # then slow down, and stop after this
     lane_blind_stop_m: float = 22.0         # or after this much blind travel
 
+    # --- taking over from a human (takeover.py) -----------------------------
+    takeover_steady_s: float = 0.6          # all must look well this long
+    takeover_min_width_m: float = 3.2       # narrower is a shoulder or parking bay
+    takeover_max_offset_m: float = 1.0      # from the middle of the lane
+    takeover_max_slope: float = 0.2         # of the lane, seen from the car (11 deg)
+    takeover_lane_m: float = 3.0            # road at least this wide is another lane
+
     # --- steering -----------------------------------------------------------
     lateral_method: str = "pure_pursuit"    # or "stanley"
     lookahead_base_m: float = 4.0           # measured from the rear axle
